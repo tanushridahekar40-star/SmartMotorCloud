@@ -1,0 +1,521 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SmartMotor Cloud Dashboard</title>
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            padding: 20px;
+            font-family: Arial, sans-serif;
+            background: #f3f6fb;
+            color: #263445;
+        }
+
+        .dashboard {
+            max-width: 1200px;
+            margin: auto;
+        }
+
+        header {
+            background: #17365d;
+            color: white;
+            padding: 22px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+        }
+
+        header h1 {
+            margin: 0 0 8px;
+            font-size: 26px;
+        }
+
+        header p {
+            margin: 0;
+            color: #dce8f7;
+        }
+
+        .demo {
+            display: inline-block;
+            margin-top: 12px;
+            padding: 6px 12px;
+            background: #f0ad4e;
+            color: #222;
+            border-radius: 5px;
+            font-size: 12px;
+            font-weight: bold;
+        }
+
+        .section-title {
+            margin: 22px 0 12px;
+            font-size: 20px;
+        }
+
+        .cards {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 15px;
+        }
+
+        .card {
+            background: white;
+            padding: 18px;
+            border-radius: 10px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.07);
+        }
+
+        .card h3 {
+            margin: 0 0 12px;
+            font-size: 15px;
+            color: #64748b;
+        }
+
+        .value {
+            font-size: 25px;
+            font-weight: bold;
+            color: #17365d;
+        }
+
+        .status {
+            color: #16803c;
+        }
+
+        .running {
+            margin-top: 15px;
+            padding: 14px;
+            background: #dcfce7;
+            color: #166534;
+            border-radius: 8px;
+            font-weight: bold;
+        }
+
+        /* CHART LAYOUT */
+
+        .charts {
+            display: grid;
+            grid-template-columns: 260px minmax(0, 1fr);
+            gap: 18px;
+            align-items: stretch;
+        }
+
+        .chart-card {
+            background: white;
+            padding: 18px;
+            border-radius: 10px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.07);
+            min-width: 0;
+        }
+
+        .chart-card h3 {
+            margin: 0 0 15px;
+            font-size: 17px;
+        }
+
+        /* Small temperature gauge */
+
+.gauge-container {
+    width: 220px;
+    height: 150px;
+    max-width: 100%;
+    margin: 0 auto;
+    position: relative;
+}
+
+.gauge-container canvas {
+    width: 100% !important;
+    height: 100% !important;
+}
+
+.gauge-value {
+    text-align: center;
+    font-size: 23px;
+    font-weight: bold;
+    margin-top: 15px;
+    color: #17365d;
+}
+
+.gauge-label {
+    text-align: center;
+    color: #64748b;
+    font-size: 13px;
+    margin-top: 8px;
+}
+        /* Smaller motor graph */
+
+        .graph-container {
+            width: 100%;
+            height: 220px;
+            position: relative;
+        }
+
+        .graph-container canvas {
+            width: 100% !important;
+            height: 100% !important;
+        }
+
+        .alert {
+            background: white;
+            padding: 18px;
+            margin-top: 20px;
+            border-radius: 10px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.07);
+        }
+
+        .alert p {
+            margin: 8px 0;
+            color: #16803c;
+        }
+
+        .table-card {
+            background: white;
+            padding: 18px;
+            margin-top: 20px;
+            border-radius: 10px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.07);
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 12px;
+        }
+
+        th, td {
+            padding: 12px;
+            text-align: center;
+            border-bottom: 1px solid #e2e8f0;
+        }
+
+        th {
+            background: #edf3fa;
+        }
+
+        button {
+            margin-top: 15px;
+            background: #17365d;
+            color: white;
+            border: none;
+            padding: 10px 16px;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+
+        button:hover {
+            background: #24558d;
+        }
+
+        .footer {
+            text-align: center;
+            color: #64748b;
+            margin-top: 22px;
+            font-size: 13px;
+        }
+
+        @media (max-width: 750px) {
+            .cards {
+                grid-template-columns: repeat(2, 1fr);
+            }
+
+            .charts {
+                grid-template-columns: 1fr;
+            }
+
+            .gauge-container {
+                width: 220px;
+            }
+        }
+
+        @media (max-width: 450px) {
+            .cards {
+                grid-template-columns: 1fr;
+            }
+
+            body {
+                padding: 10px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="dashboard">
+
+    <header>
+        <h1>SmartMotor Cloud Dashboard</h1>
+        <p>IoT-Based Industrial Motor Health Monitoring System Using PLC</p>
+        <span class="demo">DEMO MODE - SIMULATED DATA</span>
+    </header>
+
+    <h2 class="section-title">Motor Parameters</h2>
+
+    <div class="cards">
+
+        <div class="card">
+            <h3>Temperature</h3>
+            <div class="value">45 °C</div>
+        </div>
+
+        <div class="card">
+            <h3>Vibration</h3>
+            <div class="value">2.5 mm/s</div>
+        </div>
+
+        <div class="card">
+            <h3>Current</h3>
+            <div class="value">4.2 A</div>
+        </div>
+
+        <div class="card">
+            <h3>Motor Health</h3>
+            <div class="value status">NORMAL</div>
+        </div>
+
+    </div>
+
+    <div class="running">
+        Motor Status: ON - Running Normally
+    </div>
+
+    <h2 class="section-title">Motor Performance</h2>
+
+    <div class="charts">
+
+        <!-- TEMPERATURE GAUGE -->
+
+        <div class="chart-card">
+            <h3>Temperature Gauge</h3>
+
+            <div class="gauge-container">
+                <canvas id="temperatureGauge"></canvas>
+            </div>
+
+            <div class="gauge-value">45 °C</div>
+            <div class="gauge-label">Temperature Level</div>
+        </div>
+
+        <!-- MOTOR GRAPH -->
+
+        <div class="chart-card">
+            <h3>Motor Parameter Graph</h3>
+
+            <div class="graph-container">
+                <canvas id="motorGraph"></canvas>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- ALERTS -->
+
+    <div class="alert">
+        <h3>System Alerts</h3>
+        <p>✔ Temperature is within the normal range.</p>
+        <p>✔ Vibration level is normal.</p>
+        <p>✔ Motor current is within the expected range.</p>
+        <p>✔ No abnormal condition detected.</p>
+    </div>
+
+    <!-- HISTORICAL DATA -->
+
+    <div class="table-card">
+        <h3>Historical Motor Data</h3>
+
+        <table id="motorTable">
+            <thead>
+                <tr>
+                    <th>Time</th>
+                    <th>Temperature (°C)</th>
+                    <th>Vibration (mm/s)</th>
+                    <th>Current (A)</th>
+                    <th>Health</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                <tr>
+                    <td>10:00 AM</td>
+                    <td>40</td>
+                    <td>2.1</td>
+                    <td>3.8</td>
+                    <td>Normal</td>
+                </tr>
+
+                <tr>
+                    <td>11:00 AM</td>
+                    <td>42</td>
+                    <td>2.3</td>
+                    <td>4.0</td>
+                    <td>Normal</td>
+                </tr>
+
+                <tr>
+                    <td>12:00 PM</td>
+                    <td>45</td>
+                    <td>2.5</td>
+                    <td>4.2</td>
+                    <td>Normal</td>
+                </tr>
+            </tbody>
+        </table>
+
+        <button onclick="downloadCSV()">Download CSV Report</button>
+    </div>
+
+    <div class="footer">
+        <p>SmartMotor Cloud | Industrial Motor Monitoring</p>
+        <p>Last Updated: <span id="clock"></span></p>
+    </div>
+
+</div>
+
+<script>
+
+    // TEMPERATURE GAUGE
+
+    const gaugeContext = document
+        .getElementById('temperatureGauge')
+        .getContext('2d');
+
+    new Chart(gaugeContext, {
+        type: 'doughnut',
+
+        data: {
+            datasets: [{
+                data: [45, 55],
+                backgroundColor: [
+                    '#0878d1',
+                    '#dddddd'
+                ],
+                borderWidth: 0
+            }]
+        },
+
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            cutout: '72%',
+            plugins: {
+                legend: {
+                    display: false
+                },
+                tooltip: {
+                    enabled: false
+                }
+            }
+        }
+    });
+
+
+    // MOTOR PARAMETER GRAPH
+
+    const graphContext = document
+        .getElementById('motorGraph')
+        .getContext('2d');
+
+    new Chart(graphContext, {
+        type: 'line',
+
+        data: {
+            labels: ['10 AM', '11 AM', '12 PM'],
+
+            datasets: [
+                {
+                    label: 'Temperature (°C)',
+                    data: [40, 42, 45],
+                    borderColor: '#0878d1',
+                    backgroundColor: 'rgba(8,120,209,0.1)',
+                    tension: 0.3,
+                    fill: false
+                },
+                {
+                    label: 'Vibration (mm/s)',
+                    data: [2.1, 2.3, 2.5],
+                    borderColor: '#e69b22',
+                    backgroundColor: 'rgba(230,155,34,0.1)',
+                    tension: 0.3,
+                    fill: false
+                }
+            ]
+        },
+
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+
+            plugins: {
+                legend: {
+                    position: 'bottom'
+                }
+            },
+
+            scales: {
+                y: {
+                    beginAtZero: true
+                }
+            }
+        }
+    });
+
+
+    // CURRENT CLOCK
+
+    function updateClock() {
+        document.getElementById('clock').textContent =
+            new Date().toLocaleTimeString();
+    }
+
+    updateClock();
+    setInterval(updateClock, 1000);
+
+
+    // DOWNLOAD CSV REPORT
+
+    function downloadCSV() {
+
+        const table = document.getElementById('motorTable');
+
+        let csv = [];
+
+        for (let row of table.rows) {
+
+            let rowData = [];
+
+            for (let cell of row.cells) {
+                rowData.push('"' + cell.innerText + '"');
+            }
+
+            csv.push(rowData.join(','));
+        }
+
+        const csvContent = csv.join('\n');
+
+        const blob = new Blob(
+            [csvContent],
+            { type: 'text/csv' }
+        );
+
+        const link = document.createElement('a');
+
+        link.href = URL.createObjectURL(blob);
+        link.download = 'Motor_Health_Report.csv';
+
+        link.click();
+
+        URL.revokeObjectURL(link.href);
+    }
+
+</script>
+
+</body>
+</html>
